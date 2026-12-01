@@ -1,0 +1,14 @@
+<?php
+$this->headTitle('musiconn');
+?>
+<h2>musiconn</h2>
+<img src="<?=$this->imageLink('logos_svg/musiconn.svg')?>" alt="Logo musiconn" width="200" height="auto"/><br/><br/>
+<p><a href="https://www.musiconn.de/" target="_blank" data-lightbox-ignore>Website</a></p>
+<?php
+if ($this->plugin('translate')->getTranslator()->getLocale() === 'de') {
+    ?>
+<p>musiconn vernetzt forschungsrelevante musikbezogene Ressourcen in einer nachhaltigen digitalen Infrastruktur und unterstützt die Musikwissenschaft mit innovativen Diensten zur Recherche, Dokumentation und Publikation.</p>
+<?php } else {
+    ?>
+<p>musiconn connects research-relevant music resources within a sustainable digital infrastructure and supports musicology with innovative services for research, documentation, and publication.</p>
+<?php } ?>
