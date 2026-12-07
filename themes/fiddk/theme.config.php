@@ -15,9 +15,9 @@ return [
         'factories' => [
             \Fiddk\View\Helper\Fiddk\LayoutClass::class => \VuFind\View\Helper\Bootstrap5\LayoutClassFactory::class,
             \Fiddk\View\Helper\Fiddk\Piwik::class => \VuFind\View\Helper\Root\PiwikFactory::class,
-            \Fiddk\View\Helper\Fiddk\Record::class => \VuFind\View\Helper\Root\RecordFactory::class,
+            \Fiddk\View\Helper\Fiddk\Record::class => \Fiddk\View\Helper\Fiddk\RecordFactory::class,
             \Fiddk\View\Helper\Fiddk\RecordDataFormatter::class =>
-                \Fiddk\View\Helper\Fiddk\RecordDataFormatterFactory::class,
+                \VuFind\View\Helper\Root\RecordDataFormatterFactory::class,
         ],
         'aliases' => [
             'layoutClass' => \Fiddk\View\Helper\Fiddk\LayoutClass::class,

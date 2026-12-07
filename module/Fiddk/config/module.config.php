@@ -44,13 +44,6 @@ $config = [
             'Fiddk\Controller\ContentController' => 'VuFind\Controller\AbstractBaseFactory',
             'Fiddk\Controller\DataProviderController' => 'VuFind\Controller\AbstractBaseFactory',
             'Fiddk\Controller\RecordController' => 'VuFind\Controller\AbstractBaseWithConfigFactory',
-            'Fiddk\Controller\AgentController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\CorporationSearchController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\PersonSearchController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\EventSearchController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\EventController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\WorkSearchController' => 'VuFind\Controller\AbstractBaseFactory',
-            'Fiddk\Controller\WorkController' => 'VuFind\Controller\AbstractBaseFactory',
             'Fiddk\Controller\SearchController' => 'VuFind\Controller\AbstractBaseFactory',
             'Fiddk\Controller\FeedbackController' => 'VuFind\Controller\AbstractBaseFactory',
             'Fiddk\Controller\ShowcaseController' => 'VuFind\Controller\AbstractBaseFactory',
@@ -62,22 +55,8 @@ $config = [
             'showcase' => 'Fiddk\Controller\ShowcaseController',
             'Record' => 'Fiddk\Controller\RecordController',
             'record' => 'Fiddk\Controller\RecordController',
-            'Agent' => 'Fiddk\Controller\AgentController',
-            'agent' => 'Fiddk\Controller\AgentController',
-            'CorporationSearch' => 'Fiddk\Controller\CorporationSearchController',
-            'corporationsearch' => 'Fiddk\Controller\CorporationSearchController',
-            'EventSearch' => 'Fiddk\Controller\EventSearchController',
-            'eventsearch' => 'Fiddk\Controller\EventSearchController',
-            'Event' => 'Fiddk\Controller\EventController',
-            'event' => 'Fiddk\Controller\EventController',
-            'PersonSearch' => 'Fiddk\Controller\PersonSearchController',
-            'personsearch' => 'Fiddk\Controller\PersonSearchController',
             'Search' => 'Fiddk\Controller\SearchController',
             'search' => 'Fiddk\Controller\SearchController',
-            'WorkSearch' => 'Fiddk\Controller\WorkSearchController',
-            'worksearch' => 'Fiddk\Controller\WorkSearchController',
-            'Work' => 'Fiddk\Controller\WorkController',
-            'work' => 'Fiddk\Controller\WorkController',
             'Feedback' => 'Fiddk\Controller\FeedbackController',
             'feedback' => 'Fiddk\Controller\FeedbackController',
 
@@ -89,56 +68,25 @@ $config = [
         ],
     ],
     'service_manager' => [
-        'allow_override' => true,
         'factories' => [
-            //'Fiddk\ContentBlock\PluginManager' => 'VuFind\ServiceManager\AbstractPluginManagerFactory',
-            'Fiddk\RecordDriver\PluginManager' => 'VuFind\ServiceManager\AbstractPluginManagerFactory',
-            'Fiddk\Search\Options\PluginManager' => 'VuFind\ServiceManager\AbstractPluginManagerFactory',
-            'Fiddk\Search\Params\PluginManager' => 'VuFind\ServiceManager\AbstractPluginManagerFactory',
-            'Fiddk\Search\Results\PluginManager' => 'VuFind\ServiceManager\AbstractPluginManagerFactory',
-        ],
-        // Overrides
-        'aliases' => [
-            //'VuFind\ContentBlock\PluginManager' => 'Fiddk\ContentBlock\PluginManager',
-            'VuFind\RecordDriver\PluginManager' => 'Fiddk\RecordDriver\PluginManager',
-            'VuFind\Search\Options\PluginManager' => 'Fiddk\Search\Options\PluginManager',
-            'VuFind\Search\Params\PluginManager' => 'Fiddk\Search\Params\PluginManager',
-            'VuFind\Search\Results\PluginManager' => 'Fiddk\Search\Results\PluginManager',
+            \Fiddk\Service\DataProviderService::class =>
+                \Fiddk\Service\DataProviderServiceFactory::class,
+            \Fiddk\Service\PortalRecordService::class =>
+                \Fiddk\Service\PortalRecordServiceFactory::class,
         ],
     ],
     'vufind' => [
         'plugin_managers' => [
-            'autocomplete' => [
+            'search_results' => [
                 'factories' => [
-                    'Fiddk\Autocomplete\SolrPerson' => 'VuFind\Autocomplete\SolrFactory',
-                    'Fiddk\Autocomplete\SolrCorporation' => 'VuFind\Autocomplete\SolrFactory',
-                    'Fiddk\Autocomplete\SolrEvent' => 'VuFind\Autocomplete\SolrFactory',
-                    'Fiddk\Autocomplete\SolrWork' => 'VuFind\Autocomplete\SolrFactory',
+                    \Fiddk\Search\Solr\Results::class => \VuFind\Search\Solr\ResultsFactory::class,
+                    \Fiddk\Search\Blender\Results::class => \VuFind\Search\Solr\ResultsFactory::class,
                 ],
                 'aliases' => [
-                    'solrperson' => 'Fiddk\Autocomplete\SolrPerson',
-                    'solrcorporation' => 'Fiddk\Autocomplete\SolrCorporation',
-                    'solrevent' => 'Fiddk\Autocomplete\SolrEvent',
-                    'solrwork' => 'Fiddk\Autocomplete\SolrWork',
-                ],
-            ],
-            'recommend' => [
-                'factories' => [
-                    'Fiddk\Recommend\AuthorityInfo' => 'VuFind\Recommend\AuthorInfoFactory',
-                ],
-                'aliases' => [
-                    'authorityinfo' => 'Fiddk\Recommend\AuthorityInfo',
-                ],
-            ],
-            'search_options' => [ /* See Fiddk\Search\Options\PluginManager for defaults */ ],
-            'search_params' => [ /* See Fiddk\Search\Params\PluginManager for defaults */ ],
-            'search_results' => [ /* See Fiddk\Search\Results\PluginManager for defaults */ ],
-            'search_backend' => [
-                'factories' => [
-                    'SolrPerson' => 'Fiddk\Search\Factory\SolrPersonBackendFactory',
-                    'SolrCorporation' => 'Fiddk\Search\Factory\SolrCorporationBackendFactory',
-                    'SolrEvent' => 'Fiddk\Search\Factory\SolrEventBackendFactory',
-                    'SolrWork' => 'Fiddk\Search\Factory\SolrWorkBackendFactory',
+                    'blender' => \Fiddk\Search\Blender\Results::class,
+                    'solr' => \Fiddk\Search\Solr\Results::class,
+                    \VuFind\Search\Blender\Results::class => \Fiddk\Search\Blender\Results::class,
+                    \VuFind\Search\Solr\Results::class => \Fiddk\Search\Solr\Results::class,
                 ],
             ],
             'recordtab' => [
@@ -147,7 +95,6 @@ $config = [
                         \Fiddk\RecordTab\SimilarItemsCarouselFactory::class,
                 ],
                 'aliases' => [
-                    'staffviewedm' => 'Fiddk\RecordTab\StaffViewEdm',
                     'similaritemscarousel' => \Fiddk\RecordTab\SimilarItemsCarousel::class,
                 ],
             ],
@@ -159,6 +106,17 @@ $config = [
                     'Statistics' => 'statistics',
                 ],
             ],
+            'recorddataformatter_specs' => [
+                'factories' => [
+                    \Fiddk\RecordDataFormatter\Specs\Portal::class =>
+                        \Laminas\ServiceManager\Factory\InvokableFactory::class,
+                ],
+                'delegators' => [
+                    \VuFind\RecordDataFormatter\Specs\DefaultRecord::class => [
+                        \Fiddk\RecordDataFormatter\Specs\PortalDefaultRecordDelegator::class,
+                    ],
+                ],
+            ],
         ],
     ],
 ];
@@ -166,25 +124,14 @@ $config = [
 // Define record view routes -- route name => controller
 $recordRoutes = [
     'record' => 'Record',
-    'eventrecord' => 'event',
-    'gndeventrecord' => 'gnd',
-    'solreventrecord' => 'event',
-    'agentrecord' => 'agent',
-    'solrpersonrecord' => 'agent',
-    'solrcorporationrecord' => 'agent',
     'collection' => 'Collection',
     'missingrecord' => 'MissingRecord',
-    'workrecord' => 'work',
-    'solrworkrecord' => 'work',
 ];
 
-$staticRoutes = ['EventSearch/Home', 'EventSearch/Results',
-                 'Event/FacetList', 'CorporationSearch/Results',
-                 'Agent/Home',
-                 'PersonSearch/Results', 'Agent/FacetList',
-                 'WorkSearch/Home', 'WorkSearch/Results',
-                 'Work/FacetList', 'Search/More',
-                 'showcase/playbills'];
+$staticRoutes = [
+    'Search/More',
+    'showcase/playbills',
+];
 
 $routeGenerator = new \VuFind\Route\RouteGenerator();
 $routeGenerator->addRecordRoutes($config, $recordRoutes);

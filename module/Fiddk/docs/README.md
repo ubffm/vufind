@@ -1,278 +1,201 @@
-# Fiddk-Modul – Entwickler-Dokumentation
+# FID Darstellende Künste – Modul- & Entwickler-Dokumentation
 
-Diese Dokumentation beschreibt Aufbau, Konfiguration und Erweiterbarkeit des Fiddk-Moduls für VuFind. Das Modul ergänzt VuFind um eigenständige Entitätssuchen und -anzeigen für:
-- Personen (SolrPerson)
-- Körperschaften (SolrCorporation)
-- Ereignisse (SolrEvent)
-- Werke (SolrWork)
-- sowie EDM-basierte Ressourcen (Solr/EDM)
+Diese Dokumentation beschreibt die modulare Architektur, Konfiguration und Erweiterbarkeit der lokalen FIDDK-Module für VuFind 11.1.0:
 
-Dabei kommen eigene Record-Driver, Such-Backends (Options/Params/Results), Controller, View-Helper, Content-Blocks und Verbindungen zu externen Diensten (Lobid, Wikipedia, Wagtail) zum Einsatz.
+- **`module/FiddkEdm`** (`FiddkEdm\`): generische EDM-Basis (Record-Driver, XML-Reader/Parser, Datumsformatierung, Staff View, EDM-`RecordDataFormatter`-Specs; siehe auch [`module/FiddkEdm/README.md`](../../FiddkEdm/README.md)). Eigenständig ohne `FiddkEntities`/`Fiddk` nutzbar.
+- **`module/FiddkEntities`** (`FiddkEntities\`): Entitätsmodelle und -suchen für Personen (`SolrPerson`), Körperschaften (`SolrCorporation`), Ereignisse (`SolrEvent`) und Werke (`SolrWork`), inkl. Backend-Factories, Autocomplete, Entitäts-Controller/Routen, `Lobid`, `Wikipedia`, `AuthorityInfo` und Entitäts-`RecordDataFormatter`-Specs (siehe auch [`module/FiddkEntities/README.md`](../../FiddkEntities/README.md)). Benötigt `FiddkEdm`, aber kein `Fiddk`.
+- **`module/Fiddk`** (`Fiddk\`): Portalschicht (Bootstrapper/Wagtail-Navigation, `DataProviderService`, `PortalRecordService`, Portal-Controller/Overrides, `Blender`/`Solr`-Results, `SimilarItemsCarousel`, `Statistics`, View-Helper inkl. `RecordDataFormatter`-Integration, Portal-Specs).
+- **`module/FiddkApi`** (`FiddkApi\`): nachgelagertes API-Modul (`/api/v1/person*`, `corporation*`, `event*`, `work*`, `search`) über die Backend-IDs `SolrPerson`, `SolrCorporation`, `SolrEvent`, `SolrWork`.
+
+---
 
 ## Inhalte
 
-1. Überblick
-2. Bootstrap & Routing
-3. Suche: Backends, Options, Params, Results
-4. Record-Driver & EDM-Unterstützung
-5. Controller
-6. View-Schicht (Formatter, Helper, Templates)
-7. Externe Verbindungen (Lobid, Wikipedia, Wagtail)
-8. Content Blocks
-9. Autocomplete
-10. Empfehlungen (Recommendations)
-11. Konfiguration
-12. Erweiterungshinweise
-13. Lizenz
+1. [Modul-Abhängigkeitsgraph](#1-modul-abhängigkeitsgraph)
+2. [Installation, Autoloading & Ladereihenfolge](#2-installation-autoloading--ladereihenfolge)
+3. [FiddkEdm – EDM-Basis](#3-fiddkedm--edm-basis)
+4. [FiddkEntities – Entitäten & Authority-Anbindung](#4-fiddkentities--entitäten--authority-anbindung)
+5. [Fiddk – Portal-Integration & Services](#5-fiddk--portal-integration--services)
+6. [FiddkApi & Theme-Integration](#6-fiddkapi--theme-integration)
+7. [Konfiguration, INI- & Solr-Voraussetzungen](#7-konfiguration-ini--solr-voraussetzungen)
+8. [Erweiterungshinweise](#8-erweiterungshinweise)
+9. [Rollback-Hinweise](#9-rollback-hinweise)
+10. [Lizenz](#10-lizenz)
 
 ---
 
-## 1. Überblick
+## 1. Modul-Abhängigkeitsgraph
 
-Ziel des Moduls ist eine vernetzte Darstellung von Ressourcen und Entitäten einschließlich Anreicherungen (z. B. GND/Wikipedia). Die Implementierung folgt VuFind-Best-Practices via Plugin-Manager und Fabriken.
+```text
+VuFind 11.1 Core + ubtue/vufind-beacon-finder
+  ▲
+  │
+FiddkEdm  (keine Abhängigkeiten auf FiddkEntities, Fiddk oder FiddkApi)
+  ▲
+  ├── FiddkEntities  (nutzt FiddkEdm\RecordDriver\SolrEdm & EdmReaderTrait;
+  │                   implementiert BEACONFinderInterface; kein Fiddk-Bezug)
+  │
+  └── Fiddk  (nutzt FiddkEdm-Datenstrukturen über RecordDriver-Interfaces;
+              ergänzt Provider/SeeAlso über DefaultRecord-Delegator & Portal-Helper)
 
-Zentrale Namespaces/Klassen (Auswahl):
-- Record-Driver:
-  - Fiddk\RecordDriver\SolrDefault (EDM-Basis)
-  - Fiddk\RecordDriver\SolrEdm (EDM-Reader + Traits)
-  - Fiddk\RecordDriver\SolrAuthDefault (Authority-Basis)
-  - Fiddk\RecordDriver\SolrPerson, \SolrCorporation, \SolrEvent, \SolrWork
-- Suche:
-  - Fiddk\Search\Options/Params/Results\PluginManager
-  - Backends: Fiddk\Search\Factory\SolrPersonBackendFactory, \SolrCorporationBackendFactory, \SolrEventBackendFactory, \SolrWorkBackendFactory
-  - Results: Fiddk\Search\Solr\Results, \SolrPerson\Results, \SolrCorporation\Results, \SolrEvent\Results, \SolrWork\Results, \Blender\Results
-- Controller:
-  - Fiddk\Controller\SearchController (Override), ...SearchController für jede Entität
-  - AgentController (Person/Körperschaft), EventController, WorkController
-  - DataProviderController, FeedbackController, ShowcaseController
-- Views:
-  - Fiddk\View\Helper\Fiddk\RecordDataFormatterFactory und -Helper
-  - Zusätzliche Helper (LayoutClass, RecordExists, Piwik)
-  - Theme-Templates unter themes/fiddk/templates/…
-- Verbindungen:
-  - Fiddk\Connection\Lobid, \Wikipedia, \Wagtail
-- Content-Block:
-  - Fiddk\ContentBlock\Statistics (+ Factory)
+FiddkApi ──► nutzt Backend-IDs (SolrPerson, SolrCorporation, SolrEvent, SolrWork)
+             und VuFindApi (keine direkten PHP-Klassenimporte aus Fiddk*)
+
+themes/fiddk ──► nutzt Fiddk\View\Helper\Fiddk\* und RecordDataFormatter-Kontexte
+                 (erbt bootstrap5 + Mixin beacon_finder_mixin)
+```
 
 ---
 
-## 2. Bootstrap & Routing
+## 2. Installation, Autoloading & Ladereihenfolge
 
-- Bootstrapper: Fiddk\Bootstrapper
-  - Implementiert VuFindHttp\HttpServiceAwareInterface.
-  - Erzeugt in initViewModel() einen HTTP-Client und setzt `navigation` ins Root-ViewModel (über Fiddk\Connection\Wagtail::getNav()).
+### PSR-4-Registrierung (`composer.local.json`)
 
-- Moduleinbindung: module/Fiddk/Module.php lädt config/module.config.php und ruft den Bootstrapper.
+Da `config/application.config.php` `'use_laminas_loader' => false` setzt, erfolgt das Autoloading zentral über Composer (`composer.local.json`):
 
-- Routing (module/Fiddk/config/module.config.php):
-  - Statische Routen (z. B. `/Showcase` → ShowcaseController::Home, `/DataProvider/[:page]` → DataProviderController::DataProvider).
-  - Record-Routen werden via \VuFind\Route\RouteGenerator auf Basis von `$recordRoutes` ergänzt (u. a. solreventrecord, solrpersonrecord, solrcorporationrecord, solrworkrecord).
-  - Home-Route `/` → index/Home.
+```json
+"autoload": {
+    "psr-4": {
+        "FiddkEdm\\": [
+            "module/FiddkEdm/src/FiddkEdm",
+            "module/FiddkEdm"
+        ],
+        "FiddkEntities\\": [
+            "module/FiddkEntities/src/FiddkEntities",
+            "module/FiddkEntities"
+        ],
+        "Fiddk\\": [
+            "module/Fiddk/src/Fiddk",
+            "module/Fiddk"
+        ],
+        "FiddkApi\\": [
+            "module/FiddkApi/src/FiddkApi",
+            "module/FiddkApi"
+        ]
+    }
+}
+```
 
----
+Nach Änderungen an `composer.local.json` Autoloader neu erzeugen:
 
-## 3. Suche: Backends, Options, Params, Results
+```bash
+composer dump-autoload --no-scripts
+```
 
-- Plugin-Manager Overrides:
-  - Options: Fiddk\Search\Options\PluginManager
-    - Aliase für solrauthority, solrperson, solrcorporation, solrevent, solrwork.
-  - Params: Fiddk\Search\Params\PluginManager
-    - Aliase und Mapping auf Fiddk\Search\Solr…\Params.
-  - Results: Fiddk\Search\Results\PluginManager
-    - Aliase und Fabriken für Fiddk-spezifische Results-Klassen.
+### Modulladereihenfolge (`VUFIND_LOCAL_MODULES`)
 
-- Backend-Fabriken:
-  - Fiddk\Search\Factory\SolrPersonBackendFactory (auth; searchConfig/facetConfig: `person`)
-  - Fiddk\Search\Factory\SolrCorporationBackendFactory (auth; `corporation`)
-  - Fiddk\Search\Factory\SolrEventBackendFactory (auth; `event`)
-  - Fiddk\Search\Factory\SolrWorkBackendFactory (default; `work`)
-  - Alle registrieren via \VuFind\RecordDriver\PluginManager passende Record-Create-Callbacks (getSolr…Record).
+Verbindliche Reihenfolge für den vollständigen Portalbetrieb:
 
-- Options:
-  - Fiddk\Search\SolrPerson\Options → getSearchAction(): personsearch-results
-  - Fiddk\Search\SolrCorporation\Options → getSearchAction(): corporationsearch-results
-  - Fiddk\Search\SolrEvent\Options → getSearchAction(): eventsearch-results
-  - Fiddk\Search\SolrWork\Options → getSearchAction(): worksearch-results; getFacetListAction(): work-facetlist
-  - Fiddk\Search\SolrAuthority\Options → getRecommendationSettings($handler) lädt bei Person/Corporation/Event/Work spezielle Empfehlungen.
+```text
+VUFIND_LOCAL_MODULES=FiddkEdm,FiddkEntities,Fiddk,FiddkApi
+```
 
-- Params:
-  - Fiddk\Search\SolrAuthority\Params: liest id/type/name, setzt Handler (Person/Corporation/Event/Work), überschreibt getDisplayQuery() für GND-Anzeige.
-  - Fiddk\Search\SolrPerson/Corporation/Event/Work\Params: Standardverhalten (von \VuFind\Search\Solr\Params).
+Die Reihenfolge steuert insbesondere die Kette der `DelegatorFactory`-Aufrufe auf `\VuFind\RecordDataFormatter\Specs\DefaultRecord::class`:
+1. `FiddkEdm\RecordDataFormatter\Specs\EdmDefaultRecordDelegator` (`core`, `ResourceRelated`, EDM-Basis für `SeeAlso`),
+2. `FiddkEntities\RecordDataFormatter\Specs\EntitiesDefaultRecordDelegator` (`Person*`, `Corporation*`, `Event*`, `Work*`),
+3. `Fiddk\RecordDataFormatter\Specs\PortalDefaultRecordDelegator` (`Provider` + `Availability`/`Ask Archive` in `SeeAlso`).
 
-- Results:
-  - Fiddk\Search\Solr\Results → getEntityType(): "Record"
-  - Fiddk\Search\SolrPerson/Corporation/Event/Work\Results: setzen backendId und getEntityType() passend.
-  - Fiddk\Search\Blender\Results: leitet Entitätstyp aus Suchklasse ab.
+Unterstützte Teilkombinationen:
+- Nur EDM: `VUFIND_LOCAL_MODULES=FiddkEdm`
+- EDM + Entitäten ohne Portal: `VUFIND_LOCAL_MODULES=FiddkEdm,FiddkEntities`
+- EDM + Portal ohne Entitäten: `VUFIND_LOCAL_MODULES=FiddkEdm,Fiddk`
 
----
-
-## 4. Record-Driver & EDM-Unterstützung
-
-- Plugin-Manager: Fiddk\RecordDriver\PluginManager
-  - Aliase: solredm, solrperson, solrcorporation, solrevent, solrwork
-  - Overrides: \VuFind\RecordDriver\SolrDefault → \Fiddk\RecordDriver\SolrDefault; \VuFind\RecordDriver\SolrAuthDefault → \Fiddk\RecordDriver\SolrAuthDefault
-  - Convenience-Getter: getSolrPersonRecord(), getSolrCorporationRecord(), getSolrEventRecord(), getSolrWorkRecord().
-
-- EDM-Basis:
-  - SolrDefault: zusätzliche Provider-Hilfen (getInstitutionLinked, getMoreAboutProvider, getInfoAboutProvider, getDProvFromConfig).
-  - SolrEdm: nutzt Traits
-    - EdmReaderTrait: Lazy-Load von EDM-XML, translateDate/formatToDate etc.
-    - EdmBasicTrait: Kern-Getter (Titel-Varianten, Genres, Orte, Datumsangaben, Container, Formate, Events/Works aus Feldern), Jahr, Thumbnails, Links
-    - EdmAdvancedTrait: Query-Helfer (isArchiveRecord, askArchive, getKVKLink, queryRecordId, getTitleIfExists, getEventDate)
-  - Feature\EdmRecord: Parser für verlinkte/normierte Werte (Namespaces, Labels, Ressourcenauflösungen).
-
-- Authority-Basis:
-  - SolrAuthDefault: Heading/UseFor/SeeAlso, Thumbnail, Description sowie GND-/Wikipedia-Anbindung:
-    - GND-Details via Fiddk\Connection\Lobid (getGndRecord(), getGndVariants(), getGndIdentifier(), getGndBio(), …)
-    - Wikipedia-Metadaten-Auswertung (getPicSource)
-    - Zähl- und Abrufmethoden verknüpfter Ressourcen/Werke/Ereignisse (getRelated…Count + getRelated…()).
-
-- Entitäts-Driver:
-  - SolrPerson: Beruf/Gender/Orte/Lebensdaten, vielfältige GND-Getter, Related-Counts.
-  - SolrCorporation: GND-Getter (Establishment/Termination, PlaceOfBusiness, etc.), Provider-Counts.
-  - SolrEvent: Datum/Ort, Deduplicated Authors, Related-Counts.
-  - SolrWork: GND-Metadaten (FormOfWork, Composer/Librettist, OpusNum, MediumOfPerformance, …), Ereignis-Relationen.
+Konfiguriert in `vufind-env.sh`, `local/config/docker/docker-compose.yml`, `local/config/docker/vufind/Dockerfile` und `local/config/docker/vufind/docker-vufind.conf`.
 
 ---
 
-## 5. Controller
+## 3. FiddkEdm – EDM-Basis
 
-- Fiddk\Controller\SearchController:
-  - homeAction(): setzt Options, verarbeitet Advanced-Checkbox-Facetten.
-  - moreAction(): „Weitere Treffer“-Ansicht.
-- Such-Controller:
-  - PersonSearchController, CorporationSearchController, EventSearchController, WorkSearchController
-  - setzen searchClassId und leiten searchAction() auf resultsAction().
-- Record-Controller:
-  - AgentController: lädt Person, bei Fehler Fallback auf Körperschaft; Template: RecordDriver/SolrAuthDefault/view
-  - EventController, WorkController: setzen gleiches Template.
-- Weitere:
-  - DataProviderController: statische Seiten mit Sprachsuffix-Handling.
-  - FeedbackController: dynamische Formulare (FeedbackForms.yaml), inkl. AskArchive-Vorausfüllung.
-  - ShowcaseController: playbillsAction() für Startseiten-Teaser.
+- **Record-Driver & Traits (`module/FiddkEdm/src/FiddkEdm/RecordDriver/`):**
+  - `SolrDefault` (`\VuFind\RecordDriver\SolrDefault` + `EdmReaderTrait`, `getIntermediates()`).
+  - `SolrEdm` (`SolrDefault` + `EdmBasicTrait`): Metadaten-Getter (`getGeographicsType()`, `getDatesType()`, `getExtent()`, `getCallNumber()`, `getTOC()`, `getLicenseLink()`, `getDigitalCopies()`, `getCatalogueLink()`, `getAllRecordLinks()`, `getEvents()`, `getWorks()`, `getAllSubjectHeadings()`, `getYear()`).
+  - `Feature\EdmReaderTrait`: Lazy-Loading von `EdmRecord` aus `fullrecord`, `getXML('edm')`, `translateDate()`, `formatToDate()`.
+  - `Feature\EdmBasicTrait`: enthält fehlertolerante Abfragen (`queryRecordId()`, `checkExistence()`, `getTitleIfExists()`, `getEventDate()`), die bei fehlendem `searchService` oder fehlendem `SolrEvent`-Backend kontrolliert auf `null`/`0` abfallen.
+  - `Feature\EdmRecord`: SimpleXML-/XPath-Wrapper. Die Erkennung interner Ressourcen-URIs nutzt standardmäßig `#^https?://(www\.)?performing-arts\.eu/#` und ist über `EDM.internal_resource_pattern` (in `Record.ini` oder `config.ini`) konfigurierbar.
+- **RecordTab:** `FiddkEdm\RecordTab\StaffViewEdm` (Alias `staffviewedm`, Permission `access.StaffViewTab`).
+- **Specs:** `FiddkEdm\RecordDataFormatter\Specs\Edm` + `EdmDefaultRecordDelegator`.
+- **Theme-Fallbacks bei isoliertem Betrieb:** `themes/fiddk/templates/RecordDriver/SolrEdm/link-event.phtml` und `link-work.phtml` fangen fehlende Entitätsrouten (`eventrecord`, `workrecord`) ab und geben den Titel ohne `FiddkEntities` als Plaintext aus.
 
 ---
 
-## 6. View-Schicht (Formatter, Helper, Templates)
+## 4. FiddkEntities – Entitäten & Authority-Anbindung
 
-- RecordDataFormatterFactory:
-  - Registriert Default-Specs für Gruppen: core, ResourceRelated, Person/PersonGnd/PersonRelated, Corporation/…Gnd/…Related, Event/…Gnd/…Related, Work/WorkGnd/WorkRelated, related, Provider, SeeAlso.
-  - Bindet u. a. Templates ein:
-    - RecordDriver/SolrEdm/data-collapsible.phtml (Sprachsensitives „Mehr/Weniger“),
-    - RecordDriver/DefaultRecord/data-related-works.phtml und data-related-events.phtml (zählbasierte Ausgabe mit count()),
-    - RecordDriver/DefaultRecord/data-label-array.phtml (sichere Label-Ausgabe).
-
-- SeeAlso-/„Zugänge“-Block (Detailansicht):
-  - Die Sektion „Zugänge“ wird über die Formatter-Gruppe `SeeAlso` aufgebaut (`getDefaultSeeAlsoSpecs()` in `RecordDataFormatterFactory`).
-  - Zuordnung Feld/Label → Driver-Methode → Template:
-    - `edm::edm:isShownAt` → `getCatalogueLink()` → `data-externalLink.phtml`
-      - Datenquelle: EDM `edm:isShownAt` (Aggregation), Linktext aus `dc:description`.
-    - `edm::edm:isShownAt` → `getLicenseLink()` → `data-licenseLink.phtml`
-      - Spezialfall für ausgewählte Institutionen (u. a. transcript Verlag, Alexander Street Press, Adam Matthew Digital, Medici.tv, Kanopy).
-    - `edm::edm:hasView` → `getDigitalCopies()` → `data-collapsible_.phtml`
-      - Bündelt i. d. R. `edm:isShownAt`, `edm:isShownBy`, `edm:hasView` (mit Deduplizierung für bestimmte Providerfälle).
-    - `edm::edm:isRelatedTo` → `getAllRecordLinks()` → `data-internalLink.phtml`
-      - Nutzt `related_to`-IDs und löst per `getTitleIfExists()` Titel aus dem Index auf.
-    - `Availability` → `getKVKLink()` → `data-externalLinkKVK.phtml`
-      - Erzeugt KVK-Abfrage (ISBN oder Titel/Jahr/Verlag).
-      - Ausgeschlossen sind Institutionen aus `[KVK] excluded_institutions[]` (config.ini). Der Wert muss exakt dem ersten Eintrag von `getInstitutions()` entsprechen. Eine Archivprüfung findet aktuell nicht statt.
-    - `Ask Archive` → `askArchive()` → `data-askArchive.phtml`
-      - Baut institutionsabhängigen Link auf das Feedback-Formular mit vorbelegter Signatur (`callNumber`).
-
-- Sicherheit bei Link-Ausgabe in Templates:
-  - Für alle URL-Werte in `href`/ähnlichen Attributen sollte `escapeHtmlAttr(...)` verwendet werden.
-  - Linktexte sollten mit `escapeHtml(...)` maskiert werden.
-  - Bereits umgesetzt in den SolrEdm-Templates:
-    - `data-externalLink.phtml`
-    - `data-externalLinkKVK.phtml`
-    - `data-licenseLink.phtml`
-    - `data-internalLink.phtml`
-    - `data-collapsible_.phtml`
-    - `data-askArchive.phtml`
-
-- View-Helper:
-  - Fiddk\LayoutClass: zusätzliche Layout-Optionen (z. B. mainbodyRecord, sidebarRecord).
-  - Fiddk\RecordExists (+ Factory): prüft via RecordLoader die Existenz in angegebenen Quellen.
-  - Fiddk\Record: z. B. getPublicationDetails().
-  - Fiddk\Piwik: Tracking-Code mit Freigabe beliebiger HTML-Attribute im InlineScript.
-
-- Tabs:
-  - Fiddk\RecordTab\StaffViewEdm: Staff-View-Tab (Permission: access.StaffViewTab).
+- **Record-Driver (`module/FiddkEntities/src/FiddkEntities/RecordDriver/`):**
+  - `SolrAuthDefault` erweitert `\VuFind\RecordDriver\SolrAuthDefault`, nutzt `\FiddkEdm\RecordDriver\Feature\EdmReaderTrait` und implementiert `\VuFindHttp\HttpServiceAwareInterface` sowie `\VuFindBEACONFinder\RecordDriver\Feature\BEACONFinderInterface` (`ubtue/vufind-beacon-finder`).
+  - `SolrPerson`, `SolrCorporation`, `SolrEvent` erweitern `SolrAuthDefault`.
+  - `SolrWork` erweitert `\FiddkEdm\RecordDriver\SolrEdm`.
+- **Backends & Suche (`vufind.plugin_managers`):**
+  - `search_backend`: `SolrPersonBackendFactory`, `SolrCorporationBackendFactory`, `SolrEventBackendFactory`, `SolrWorkBackendFactory` (nutzen `\VuFind\RecordDriver\PluginManager::getSolrRecord($data, '<Backend>', '')`).
+  - `search_options`, `search_params` (`\VuFind\Search\Solr\ParamsFactory::class`), `search_results` für `solrauthority` (inkl. Override `\VuFind\Search\SolrAuth\Params::class`), `solrperson`, `solrcorporation`, `solrevent`, `solrwork`.
+- **Autocomplete & Recommendations:** `SolrPerson`, `SolrCorporation`, `SolrEvent`, `SolrWork` (`autocomplete`) und `AuthorityInfo` (`recommend`).
+- **Externe Anbindungen:** `Connection\Lobid` (GND-JSON), `Connection\Wikipedia` (Wikimedia-API / Bildnachweise).
+- **Controller & Routen:** `AgentController` (Person mit Fallback auf Körperschaft), `EventController`, `WorkController`, `*SearchController` sowie `eventrecord`, `gndeventrecord`, `solreventrecord`, `agentrecord`, `solrpersonrecord`, `solrcorporationrecord`, `workrecord`, `solrworkrecord` und zugehörige Such-/Facetten-Routen.
+- **Specs:** `Person`, `Corporation`, `Event`, `Work` (+ `AbstractEntitySpecs`, `EntitiesDefaultRecordDelegator`).
 
 ---
 
-## 7. Externe Verbindungen
+## 5. Fiddk – Portal-Integration & Services
 
-- Fiddk\Connection\Lobid:
-  - holt GND-JSON (http://lobid.org/gnd/{gnd}.json), Timeouts und Fehler werden geloggt.
-- Fiddk\Connection\Wikipedia:
-  - Wikimedia-API (JSON), erhöhter Timeout, Fehlerbehandlung.
-- Fiddk\Connection\Wagtail:
-  - vorbereitet für Navigationsaufbau (parseJson); Bootstrapper setzt Navigation ins ViewModel (getNav() aktuell als Stub).
-
----
-
-## 8. Content Blocks
-
-- Fiddk\ContentBlock\Statistics (+ StatisticsFactory):
-  - Ermittelt Gesamtzahlen für Solr (Ressourcen), SolrPerson, SolrEvent, SolrWork über Results-PluginManager.
-  - In der Konfiguration als contentblock „statistics“ registriert (Alias „Statistics“).
-
----
-
-## 9. Autocomplete
-
-- Fiddk\Autocomplete\SolrPerson (heading, Backend: SolrPerson),
-- Fiddk\Autocomplete\SolrCorporation (heading, SolrCorporation),
-- Fiddk\Autocomplete\SolrEvent (heading, SolrEvent),
-- Fiddk\Autocomplete\SolrWork (title, SolrWork).
-
-Registriert via vufind.plugin_managers.autocomplete in module.config.php.
+- **Bootstrap & CMS:** `Fiddk\Bootstrapper` erweitert `\VuFind\Bootstrapper` und setzt über `Fiddk\Connection\Wagtail::getNav()` `navigation` im Root-ViewModel.
+- **Portal-Services (`module/Fiddk/src/Fiddk/Service/`):**
+  - `DataProviderService` (+ Factory): `getInstitutionLinked()`, `getMoreAboutProvider()`, `getInfoAboutProvider()`, `getDProvFromConfig()`, `findProviderCodeByMatch()` auf Basis von `[DataProvider]` in `config.ini` / `config.base.ini`.
+  - `PortalRecordService` (+ Factory): `isArchiveRecord()`, `askArchive()`, `getKVKLink()` auf Basis von `SearchService` und `[KVK] excluded_institutions[]`.
+- **View-Helper (`Fiddk\View\Helper\`):**
+  - `Fiddk\View\Helper\Fiddk\Record` (+ `RecordFactory`): stellt Portalmethoden über `$this->record($driver)` für Templates und `RecordDataFormatter` bereit. `RecordFactory` prüft `$container->has(...)` für `DataProviderService` und `PortalRecordService`, sodass `themes/fiddk` auch ohne aktives `Fiddk`-Modul (z. B. isolierter `FiddkEdm`-Lauf) fehlerfrei instanziiert wird.
+  - `Fiddk\View\Helper\Fiddk\RecordDataFormatter` (mit `\VuFind\View\Helper\Root\RecordDataFormatterFactory` in `themes/fiddk/theme.config.php`): unterstützt `recordHelperMethod` für `Portal`-Specs.
+  - `LayoutClass`, `Piwik`, `RecordExists` (+ `RecordExistsFactory`).
+- **Portal-Specs:** `Fiddk\RecordDataFormatter\Specs\Portal` + `PortalDefaultRecordDelegator` (`Provider` und `Availability` / `Ask Archive` in `SeeAlso`).
+- **Controller, Suche, Tab & Block:**
+  - Controller & Overrides: `ContentController`, `DataProviderController`, `FeedbackController`, `RecordController`, `SearchController`, `ShowcaseController`.
+  - Suche: `Fiddk\Search\Solr\Results`, `Fiddk\Search\Blender\Results`.
+  - RecordTab: `SimilarItemsCarousel` (+ Factory).
+  - ContentBlock: `Statistics` (+ Factory).
 
 ---
 
-## 10. Empfehlungen (Recommendations)
+## 6. FiddkApi & Theme-Integration
 
-- Fiddk\Recommend\AuthorityInfo:
-  - nutzt Lobid (optional Wikipedia) zur Anreicherung von Authority-Seiten,
-  - formatiert Datumsangaben (formatDisplayDate) und verarbeitet GND vs. Indexdaten (getAuthInfo).
-
----
-
-## 11. Konfiguration
-
-- Service Manager Overrides (module.config.php):
-  - VuFind\RecordDriver\PluginManager → Fiddk\RecordDriver\PluginManager
-  - VuFind\Search\Options/Params/Results\PluginManager → Fiddk-Pendants
-- vufind.plugin_managers:
-  - search_backend: Fabriken für SolrPerson, SolrCorporation, SolrEvent, SolrWork
-  - recordtab: Alias „staffviewedm“
-  - contentblock: „statistics“
-  - recommend: „authorityinfo“
-  - autocomplete: Aliase für alle Fiddk-Autocompleter
-- Routen: recordRoutes + statische Routen; Home-Route am Ende ergänzt.
-
-Die Options-Klassen erwarten passende INI-Basisnamen: person, corporation, event, work (für searches/facets).
+- **`module/FiddkApi`:** bleibt eigenständiges nachgelagertes Modul. Es benötigt die aktiven Such-Backends `SolrPerson`, `SolrCorporation`, `SolrEvent`, `SolrWork` (bereitgestellt durch `FiddkEntities`).
+- **`themes/fiddk`:** erbt `bootstrap5` und das Mixin `beacon_finder_mixin`. Template-Pfade (`RecordDriver/SolrEdm/*`, `RecordDriver/SolrAuthDefault/*`, `RecordDriver/DefaultRecord/*`, `RecordTab/*`) basieren auf den kurzen Klassennamen der Treiber und bleiben modulübergreifend kompatibel.
 
 ---
 
-## 12. Erweiterungshinweise
+## 7. Konfiguration, INI- & Solr-Voraussetzungen
 
-Neue Entität hinzufügen (grobe Schritte):
-1) Solr-Kern/Backend: Factory analog bestehenden (Search\Factory\Solr…BackendFactory) mit passender `searchConfig`/`facetConfig`.
-2) Options/Params/Results: Klassen und PluginManager-Aliase ergänzen; Results mit `backendId` und `getEntityType()`.
-3) Record-Driver: Treiber inkl. Traits (bei EDM) und spezifischen Gettern; im RecordDriver\PluginManager alias/factory registrieren.
-4) Controller & Routen: Such- und Record-Controller anlegen, in module.config.php registrieren; RouteGenerator erweitern.
-5) Views: RecordDataFormatterFactory um neue Spec-Gruppen/Templates erweitern; Templates unter themes/fiddk/… ergänzen.
-6) Externe Quellen: Timeouts/Fehlerbehandlung wie bei Lobid/Wikipedia; optionales Caching.
-
-Best Practices:
-- In Search-Queries unnötige Features (hl) abschalten, Felder via `fl` begrenzen.
-- Übersetzungen/Locale robust prüfen (z. B. substr($lang, 0, 2)).
-- HTML-Ausgabe escapen (vgl. data-label-array.phtml).
+- **`local/config/vufind/RecordTabs.ini`:**
+  - `[FiddkEdm\RecordDriver\SolrEdm]` → `SimilarItemsCarousel`, `TOC`, `StaffViewEdm`
+  - `[FiddkEntities\RecordDriver\SolrAuthDefault]` → `StaffViewEdm`
+- **Suchkonfigurationen (bei aktivem `FiddkEntities`):** `person.ini`, `corporation.ini`, `event.ini`, `work.ini` (erwartet passende Solr-Kerne für die Backends `SolrPerson`, `SolrCorporation`, `SolrEvent`, `SolrWork`).
+- **Portal-Konfigurationen (bei aktivem `Fiddk`):**
+  - `config.base.ini` / `config.ini`: `[DataProvider]` (`<code>.label/homepage/match/facet`), `[KVK]` (`excluded_institutions[]`), `[EDM]` (`internal_resource_pattern`, optional).
+  - `Blender.ini`, `BlenderMappings.yaml`, `FeedbackForms.yaml`, `export.ini` (`[ExtEdm]`).
 
 ---
 
-## 13. Lizenz
+## 8. Erweiterungshinweise
 
-Das Modul steht unter der GNU General Public License v2. Details siehe Kopfzeilen der Quelldateien.
+Neue Entität in `FiddkEntities` ergänzen:
+1. **Solr-Backend:** Factory unter `FiddkEntities\Search\Factory\Solr<Entity>BackendFactory` anlegen und `$manager->getSolrRecord($data, 'Solr<Entity>', '')` zurückgeben.
+2. **Options / Params / Results:** Klassen unter `FiddkEntities\Search\Solr<Entity>\*` anlegen und unter `vufind.plugin_managers.search_{options,params,results}` in `module/FiddkEntities/config/module.config.php` registrieren.
+3. **Record-Driver:** Treiber unter `FiddkEntities\RecordDriver\Solr<Entity>` anlegen und unter `vufind.plugin_managers.recorddriver` registrieren.
+4. **Controller & Routen:** Such-/Record-Controller in `module/FiddkEntities/config/module.config.php` sowie `$recordRoutes` / `$staticRoutes` ergänzen.
+5. **Specs & Templates:** Spec-Klasse unter `FiddkEntities\RecordDataFormatter\Specs\` ergänzen, in `EntitiesDefaultRecordDelegator` einhängen und Templates unter `themes/fiddk/templates/RecordDriver/` anlegen.
+
+---
+
+## 9. Rollback-Hinweise
+
+Falls auf einen früheren Stand zurückgerollt werden muss:
+1. Git-Commit vor Beginn der Modularisierung wiederherstellen (`git checkout <pre-refactoring-ref> -- module/ composer.local.json local/config/ themes/fiddk/`).
+2. `VUFIND_LOCAL_MODULES` in `vufind-env.sh`, `local/config/docker/*` und Laufzeitumgebung wieder auf `Fiddk,FiddkApi` setzen.
+3. Composer-Autoloader und VuFind-Config-Cache neu aufbauen:
+   ```bash
+   composer dump-autoload --no-scripts
+   rm -rf local/cache/configs/*
+   ```
+
+---
+
+## 10. Lizenz
+
+Alle lokalen Module stehen unter der GNU General Public License v2. Details siehe Kopfzeilen der Quelldateien.

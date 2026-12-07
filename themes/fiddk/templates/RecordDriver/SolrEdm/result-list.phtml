@@ -255,9 +255,10 @@ if ($coverDetails['cover'] && $cover) :
 
       <div class="result-institutions">
       <img src="<?=$this->imageLink("icons/arrow-repeat.svg")?>" alt="Icon" width="20" height="20">&nbsp;<?=$this->transEsc("dprov::" . $institution);?></i>
-                <?php if (!$this->driver->isArchiveRecord() && $this->driver->getKVKLink()) : ?>
+                <?php $kvkLink = $this->record($this->driver)->getKVKLink(); ?>
+                <?php if (!$this->record($this->driver)->isArchiveRecord() && $kvkLink) : ?>
           <br/>
-          <i class="fa fa-solid fa-arrow-right"></i>&nbsp;<a href="<?=$this->driver->getKVKLink()?>" rel="nofollow" target="_blank"><?=$this->transEsc('Availability') . ' KVK'?></a>
+          <i class="fa fa-solid fa-arrow-right"></i>&nbsp;<a href="<?=$kvkLink?>" rel="nofollow" target="_blank"><?=$this->transEsc('Availability') . ' KVK'?></a>
                 <?php endif; ?>
       </div>
             <?php endif; ?>

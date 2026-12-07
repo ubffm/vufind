@@ -481,7 +481,7 @@ Damit ist die technische Trennung vorhanden:
 Datei:
 
 ```text
-module/Fiddk/src/Fiddk/RecordDriver/Feature/EdmBasicTrait.php
+module/FiddkEdm/src/FiddkEdm/RecordDriver/Feature/EdmBasicTrait.php
 ```
 
 Umgesetzt wurden die Getter:
@@ -546,10 +546,10 @@ Damit gilt dieselbe GND-Linklogik konsistent auch in diesem Kontext.
 Datei:
 
 ```text
-module/Fiddk/src/Fiddk/View/Helper/Fiddk/RecordDataFormatterFactory.php
+module/FiddkEdm/src/FiddkEdm/RecordDataFormatter/Specs/Edm.php
 ```
 
-`dc:contributor` wird weiterhin über `getDeduplicatedAuthors` + `data-authors.phtml` gerendert.  
+`dc:contributor` wird weiterhin über `getDeduplicatedAuthors` + `data-authors.phtml` (über `Edm::getDefaultResourceRelatedSpecs()` und `Edm::getAuthorFunction()`) gerendert.  
 Dadurch greift die neue GND-Linklogik zentral ohne zusätzliche Spec-Anpassung.
 
 ### 6) Dokumentierte Grenzen

@@ -1,3 +1,14 @@
 <?php foreach ($data as $id => $field) : ?>
-  <a href="<?=$this->url('workrecord')?><?=$id?>"><?=$this->escapeHtml($field)?></a><br/>
+    <?php
+    try {
+        $workUrl = $this->url('workrecord') . $id;
+    } catch (\Laminas\Router\Exception\RuntimeException $e) {
+        $workUrl = null;
+    }
+    ?>
+    <?php if ($workUrl) : ?>
+  <a href="<?=$this->escapeHtmlAttr($workUrl)?>"><?=$this->escapeHtml($field)?></a><br/>
+    <?php else : ?>
+        <?=$this->escapeHtml($field)?><br/>
+    <?php endif; ?>
 <?php endforeach; ?>

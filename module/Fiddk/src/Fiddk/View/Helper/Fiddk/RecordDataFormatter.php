@@ -44,4 +44,21 @@ namespace Fiddk\View\Helper\Fiddk;
  */
 class RecordDataFormatter extends \VuFind\View\Helper\Root\RecordDataFormatter
 {
+    /**
+     * Extract data (usually from the record driver, or via the record helper).
+     *
+     * @param array $options Incoming options
+     *
+     * @return mixed
+     */
+    protected function extractData(array $options): mixed
+    {
+        if (isset($options['recordHelperMethod'])) {
+            $helper = $this->getView()->plugin('record');
+            return $helper($this->driver)->{$options['recordHelperMethod']}(
+                ...($options['dataMethodParams'] ?? [])
+            );
+        }
+        return parent::extractData($options);
+    }
 }

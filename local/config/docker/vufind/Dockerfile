@@ -32,7 +32,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 
 ENV VUFIND_HOME=/usr/local/vufind \
     VUFIND_LOCAL_DIR=/usr/local/vufind/local \
-    VUFIND_LOCAL_MODULES=Fiddk,FiddkApi
+    VUFIND_LOCAL_MODULES=FiddkEdm,FiddkEntities,Fiddk,FiddkApi
 
 WORKDIR /usr/local/vufind
 
@@ -50,13 +50,16 @@ RUN --mount=type=cache,target=/tmp/composer-cache \
 # Danach erst den restlichen Quellcode kopieren
 COPY . .
 
-# Autoloader nach dem Kopieren neu erzeugen (PSR-4 für Fiddk/FiddkApi aus composer.local.json)
-# Cache leeren (Sicherheitsnetz) und prüfen, dass Fiddk im Autoloader steht
+# Autoloader nach dem Kopieren neu erzeugen (PSR-4 für FiddkEdm/FiddkEntities/Fiddk/FiddkApi aus composer.local.json)
+# Cache leeren (Sicherheitsnetz) und prüfen, dass alle lokalen Module im Autoloader stehen
 RUN rm -rf /usr/local/vufind/local/cache/*
 
 RUN composer dump-autoload --no-dev --optimize --no-interaction -vvv
 
-RUN grep -n 'Fiddk' vendor/composer/autoload_psr4.php
+RUN grep -n 'FiddkEdm' vendor/composer/autoload_psr4.php && \
+    grep -n 'FiddkEntities' vendor/composer/autoload_psr4.php && \
+    grep -n 'Fiddk\\' vendor/composer/autoload_psr4.php && \
+    grep -n 'FiddkApi' vendor/composer/autoload_psr4.php
 
 # Schreibbare Cache-Verzeichnisse für VuFind anlegen
 RUN mkdir -p /usr/local/vufind/local/cache/configs \

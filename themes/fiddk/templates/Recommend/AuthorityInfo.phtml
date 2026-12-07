@@ -7,7 +7,7 @@ if (!empty($this->info) || isset($driver)) :
         $describedBy = $this->info['describedBy'];
         $sameAs = '';
     else :
-        $dprov = $this->driver->getInstitutionLinked();
+        $dprov = $this->record($this->driver)->getInstitutionLinked();
         $describedBy = '';
         $sameAs = $this->driver->getSameAs();
     endif;

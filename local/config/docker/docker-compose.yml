@@ -13,7 +13,7 @@ services:
     environment:
       VUFIND_HOME: /usr/local/vufind
       VUFIND_LOCAL_DIR: /usr/local/vufind/local
-      VUFIND_LOCAL_MODULES: Fiddk,FiddkApi
+      VUFIND_LOCAL_MODULES: FiddkEdm,FiddkEntities,Fiddk,FiddkApi
     command: >
       bash -lc "
         a2dissite 000-default &&
