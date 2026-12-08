@@ -312,12 +312,15 @@ class SolrAuthDefault extends \VuFind\RecordDriver\SolrAuthDefault implements
     /**
      * Get the number of work records related to this entity
      */
-    public function getRelatedWorkCount($field)
+    public function getRelatedWorkCount($fields)
     {
         $id = $this->getUniqueId();
-        $query = new \VuFindSearch\Query\Query(
-            $field . ':"' . $id . '"'
+        $fieldList = is_array($fields) ? $fields : [$fields];
+        $queryStr = implode(
+            ' OR ',
+            array_map(fn ($field) => $field . ':"' . $id . '"', $fieldList)
         );
+        $query = new \VuFindSearch\Query\Query($queryStr);
         // Disable highlighting for efficiency; not needed here. And only get titles
         $params = new \VuFindSearch\ParamBag(['hl' => ['false'], 'fl' => 'id, title, format, date_span_sort']);
         $command = new \VuFindSearch\Command\SearchCommand("SolrWork", $query, 0, 5, $params);

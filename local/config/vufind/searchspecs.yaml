@@ -375,12 +375,16 @@ Person:
   QueryFields:
     author_id:
       - [onephrase, 100]
+    author_gnd_id:
+      - [onephrase, 100]
     topic_id:
       - [onephrase, 50]
 
 Corporation:
   QueryFields:
     author_id:
+      - [onephrase, 100]
+    author_gnd_id:
       - [onephrase, 100]
     institution_id:
       - [onephrase, ~]

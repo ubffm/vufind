@@ -168,12 +168,16 @@ class SolrCorporation extends SolrAuthDefault
 
     public function getCorporateRelatedWorkCount()
     {
-        return parent::getRelatedWorkCount('author_id');
+        $fields = $this->isGndRecord() ? ['author_id', 'author_gnd_id'] : 'author_id';
+        return parent::getRelatedWorkCount($fields);
     }
 
     public function getCorporateRelatedResourceCount()
     {
-        return parent::getRelatedResourceCount(['author_id','topic_id']);
+        $fields = $this->isGndRecord()
+            ? ['author_id', 'author_gnd_id', 'topic_id']
+            : ['author_id', 'topic_id'];
+        return parent::getRelatedResourceCount($fields);
     }
 
     /**

@@ -303,11 +303,15 @@ class SolrPerson extends SolrAuthDefault
 
     public function getPersonRelatedWorkCount()
     {
-        return parent::getRelatedWorkCount('author_id');
+        $fields = $this->isGndRecord() ? ['author_id', 'author_gnd_id'] : 'author_id';
+        return parent::getRelatedWorkCount($fields);
     }
 
     public function getPersonRelatedResourceCount()
     {
-        return parent::getRelatedResourceCount(['author_id','topic_id']);
+        $fields = $this->isGndRecord()
+            ? ['author_id', 'author_gnd_id', 'topic_id']
+            : ['author_id', 'topic_id'];
+        return parent::getRelatedResourceCount($fields);
     }
 }
