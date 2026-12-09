@@ -126,7 +126,7 @@ class SolrWork extends \FiddkEdm\RecordDriver\SolrEdm implements
      */
     public function isGndRecord()
     {
-        return str_starts_with($this->fields['id'], 'gnd_') ?? false;
+        return str_starts_with($this->fields['id'] ?? '', 'gnd_');
     }
 
     /**
@@ -134,7 +134,7 @@ class SolrWork extends \FiddkEdm\RecordDriver\SolrEdm implements
      */
     public function getGndRecord()
     {
-        $gnd = substr($this->fields['id'], 4);
+        $gnd = substr($this->fields['id'] ?? '', 4);
         $this->client = $this->httpService->createClient();
         $this->lobid = new Lobid($this->client);
         $this->extraDetails = $this->lobid->get($gnd);
@@ -303,6 +303,9 @@ class SolrWork extends \FiddkEdm\RecordDriver\SolrEdm implements
      */
     public function getSameAs()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmRecord()->getAttrVals("owl:sameAs", "edm:ProvidedCHO");
     }
 

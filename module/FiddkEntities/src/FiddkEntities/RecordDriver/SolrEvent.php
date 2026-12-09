@@ -72,12 +72,44 @@ class SolrEvent extends SolrAuthDefault
     }
 
     /**
+     * Get event types.
+     *
+     * @return array
+     */
+    public function getEventType()
+    {
+        if (!empty($this->fields['event_type'])) {
+            return (array)$this->fields['event_type'];
+        }
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getPropValues("edm:hasType", "edm:Event", "skos:prefLabel");
+    }
+
+    /**
+     * Get homepage of event.
+     *
+     * @return array
+     */
+    public function getHomepage()
+    {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getAttrVals("foaf:homepage", "edm:Event");
+    }
+
+    /**
      * Get related works
      */
     public function getWorks()
     {
         $works = $this->fields['work'] ?? [];
         $work_ids = $this->fields['work_id'] ?? [];
+        if (empty($work_ids) || count($work_ids) !== count($works)) {
+            return [];
+        }
         return array_combine($work_ids, $works);
     }
 
@@ -174,6 +206,9 @@ class SolrEvent extends SolrAuthDefault
      */
     public function getSameAs()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmRecord()->getAttrVals("owl:sameAs", "edm:Event");
     }
 

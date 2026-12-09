@@ -7,7 +7,29 @@
 #
 accessRestrictions:
   vufind.method: getAccessRestrictions
-  description: Access restriction notes
+  vufind.default: true
+  description: Rights statements / access restriction notes (dc:rights)
+  type: array
+  items:
+    type: string
+alternativeTitles:
+  vufind.method: getAlternativeTitles
+  vufind.default: true
+  description: Alternative titles (dcterms:alternative)
+  type: array
+  items:
+    type: string
+authorGndIds:
+  vufind.method: getAuthorGndIds
+  vufind.default: true
+  description: GND IDs of authors
+  type: array
+  items:
+    type: string
+authorIds:
+  vufind.method: getPrimaryAuthorsIds
+  vufind.default: true
+  description: IDs of primary authors
   type: array
   items:
     type: string
@@ -16,7 +38,7 @@ authors:
   vufind.default: true
   description: >-
     Deduplicated author information including main, corporate and secondary
-    authors
+    authors with roles and IDs
   type: array
   items:
     $ref: '#/components/schemas/Authors'
@@ -56,6 +78,13 @@ callNumbers:
   type: array
   items:
     type: string
+catalogueLink:
+  vufind.method: getCatalogueLink
+  vufind.default: true
+  description: Primary catalogue/resource links (edm:isShownAt) keyed by URL
+  type: object
+  additionalProperties:
+    type: string
 childRecordCount:
   vufind.method: getChildRecordCount
   description: Number of child records
@@ -94,8 +123,11 @@ containerStartPage:
   type: string
 containerTitle:
   vufind.method: getContainerTitle
-  description: Title of the containing item
-  type: string
+  vufind.default: true
+  description: Title of the containing item (dcterms:isPartOf)
+  type: array
+  items:
+    type: string
 containerVolume:
   vufind.method: getContainerVolume
   description: Volume of the containing item
@@ -109,20 +141,51 @@ corporateAuthors:
 dates:
   vufind.method: getDatesCon
   vufind.default: true
-  description: Publication dates in human-readable format
+  description: Publication dates in human-readable / normalized range format
   type: array
   items:
     type: string
+datesTyped:
+  vufind.method: getDatesType
+  vufind.default: true
+  description: Typed EDM dates (dcterms:issued, dcterms:created, edm:occuredAt, dcterms:temporal)
+  type: object
+  additionalProperties:
+    type: array
+    items:
+      type: string
 dedupIds:
   vufind.method: "Formatter::getDedupIds"
   description: IDs of all records deduplicated with the current record
   type: array
   items:
     type: string
+digitalCopies:
+  vufind.method: getDigitalCopies
+  vufind.default: true
+  description: Digital copy / web resource links (edm:isShownAt, edm:isShownBy, edm:hasView)
+  type: object
+  additionalProperties:
+    type: string
 edition:
   vufind.method: getEdition
+  vufind.default: true
   description: Edition
   type: string
+events:
+  vufind.method: getEvents
+  vufind.default: true
+  description: Related events keyed by event ID (edm:wasPresentAt)
+  type: object
+  additionalProperties:
+    type: string
+extent:
+  vufind.method: getExtent
+  vufind.default: true
+  description: Extent / physical dimensions / duration (dcterms:extent)
+  type: array
+  items:
+    type: string
 findingAids:
   vufind.method: getFindingAids
   description: Finding aids
@@ -132,29 +195,43 @@ findingAids:
 formats:
   vufind.method: getFormats
   vufind.default: true
-  description: Formats
+  description: Formats / types (dc:type)
   type: array
   items:
     type: string
 fullRecord:
   vufind.method: "Formatter::getFullRecord"
-  description: Full metadata record (typically XML)
-  type: array
-  items:
-    type: string
+  description: Full metadata record (EDM RDF/XML)
+  type: string
 generalNotes:
   vufind.method: getGeneralNotes
   description: General notes
   type: array
   items:
     type: string
-geographic:
-  vufind.method: getGeographic
+genres:
+  vufind.method: getGenres
   vufind.default: true
-  description: Geographic
+  description: Genres
   type: array
   items:
     type: string
+geographic:
+  vufind.method: getGeographicsCon
+  vufind.default: true
+  description: Geographic places
+  type: array
+  items:
+    type: string
+geographicsTyped:
+  vufind.method: getGeographicsType
+  vufind.default: true
+  description: Typed EDM places (rdau:P60163, rdau:P60162, edm:happenedAt, edm:currentLocation)
+  type: object
+  additionalProperties:
+    type: array
+    items:
+      type: string
 geoLocations:
   vufind.method: getGeoLocation
   description: Geographic locations (e.g. points, bounding boxes)
@@ -169,24 +246,28 @@ hierarchicalPlaceNames:
     type: string
 hierarchyParentId:
   vufind.method: getHierarchyParentId
-  description: Parent record IDs for hierarchical records
+  vufind.default: true
+  description: Parent record IDs for hierarchical records (dcterms:isPartOf)
   type: array
   items:
     type: string
 hierarchyParentTitle:
   vufind.method: getHierarchyParentTitle
+  vufind.default: true
   description: Parent record titles for hierarchical records
   type: array
   items:
     type: string
 hierarchyTopId:
   vufind.method: getHierarchyTopId
+  vufind.default: true
   description: Hierarchy top record IDs for hierarchical records
   type: array
   items:
     type: string
 hierarchyTopTitle:
   vufind.method: getHierarchyTopTitle
+  vufind.default: true
   description: Hierarchy top record titles for hierarchical records
   type: array
   items:
@@ -199,13 +280,21 @@ id:
 institutions:
   vufind.method: getInstitutions
   vufind.default: true
-  description: Institutions the record belongs to
+  description: Institutions / data providers the record belongs to (edm:dataProvider)
+  type: array
+  items:
+    type: string
+intermediates:
+  vufind.method: getIntermediates
+  vufind.default: true
+  description: Intermediate data providers (edm:intermediateProvider)
   type: array
   items:
     type: string
 isbns:
   vufind.method: getISBNs
-  description: ISBNs
+  vufind.default: true
+  description: ISBNs (bibo:isbn)
   type: array
   items:
     type: string
@@ -215,14 +304,15 @@ isCollection:
   type: boolean
 issns:
   vufind.method: getISSNs
-  description: ISSNs
+  vufind.default: true
+  description: ISSNs (bibo:issn)
   type: array
   items:
     type: string
 languages:
   vufind.method: getLanguages
   vufind.default: true
-  description: Languages
+  description: Languages (dc:language)
   type: array
   items:
     type: string
@@ -232,8 +322,14 @@ lccn:
   type: array
   items:
     type: string
+licenseLink:
+  vufind.method: getLicenseLink
+  vufind.default: true
+  description: License-restricted provider links (edm:isShownAt)
+  type: object
 newerTitles:
   vufind.method: getNewerTitles
+  vufind.default: true
   description: Successor titles
   type: array
   items:
@@ -256,6 +352,7 @@ physicalDescriptions:
     type: string
 placesOfPublication:
   vufind.method: getPlacesOfPublication
+  vufind.default: true
   description: Places of publication
   type: array
   items:
@@ -268,6 +365,7 @@ playingTimes:
     type: string
 previousTitles:
   vufind.method: getPreviousTitles
+  vufind.default: true
   description: Predecessor titles
   type: array
   items:
@@ -284,35 +382,57 @@ productionCredits:
   type: array
   items:
     type: string
+provenance:
+  vufind.method: getProvenance
+  vufind.default: true
+  description: Provenance notes (dcterms:provenance)
+  type: array
+  items:
+    type: string
 publicationDates:
   vufind.method: getPublicationDates
+  vufind.default: true
   description: Publication dates
   type: array
   items:
     type: string
 publishers:
   vufind.method: getPublishers
-  description: Publishers
+  vufind.default: true
+  description: Publishers (dc:publisher)
   type: array
   items:
     type: string
 rawData:
   vufind.method: "Formatter::getRawData"
   description: All data in the index fields
-  type: string
+  type: object
 recordLinks:
   vufind.method: getAllRecordLinks
   description: Links to other related records
-  type: array
-  items:
-    $ref: '#/components/schemas/RecordLink'
+  type: object
+  additionalProperties:
+    type: string
 recordPage:
   vufind.method: "Formatter::getRecordPage"
+  vufind.default: true
   description: Link to the record page in the UI
+  type: string
+recordType:
+  vufind.method: getRecordType
+  vufind.default: true
+  description: Record entity type
   type: string
 relationshipNotes:
   vufind.method: getRelationshipNotes
   description: Notes describing relationships to other items
+  type: array
+  items:
+    type: string
+sameAs:
+  vufind.method: getSameAs
+  vufind.default: true
+  description: External authority / linked data URIs (owl:sameAs)
   type: array
   items:
     type: string
@@ -324,17 +444,25 @@ secondaryAuthors:
     type: string
 series:
   vufind.method: getSeries
+  vufind.default: true
   description: Series
+  type: array
+  items:
+    type: string
+shelfMark:
+  vufind.method: getCallNumber
+  vufind.default: true
+  description: Shelf mark / call number (bf:shelfMark)
   type: array
   items:
     type: string
 shortTitle:
   vufind.method: getShortTitle
+  vufind.default: true
   description: Short title (title excluding any subtitle)
   type: string
 subjects:
   vufind.method: getAllSubjectHeadings
-  vufind.default: true
   description: >
     Subject headings as an array from the least specific to the most specific
   type: array
@@ -344,18 +472,20 @@ subjects:
       type: string
 subjectsExtended:
   vufind.method: "Formatter::getExtendedSubjectHeadings"
-  description: Subject headings with type and source information
+  vufind.default: true
+  description: Subject headings with type and source information (dc:subject)
   type: array
   items:
     $ref: '#/components/schemas/Subject'
 subTitle:
   vufind.method: getSubTitle
   vufind.default: true
-  description: Subtitle
+  description: Subtitle (bf:subtitle)
   type: string
 summary:
   vufind.method: getSummary
-  description: Summary
+  vufind.default: true
+  description: Summary / description (dc:description)
   type: array
   items:
     type: string
@@ -374,12 +504,12 @@ targetAudienceNotes:
 thumbnail:
   vufind.method: getThumbnail
   vufind.default: true
-  description: Thumbnail
+  description: Thumbnail URL (edm:object)
   type: string
 title:
   vufind.method: getTitle
   vufind.default: true
-  description: Title including any subtitle
+  description: Title including any subtitle (dc:title)
   type: string
 titleSection:
   vufind.method: getTitleSection
@@ -391,13 +521,29 @@ titleStatement:
   type: string
 toc:
   vufind.method: getTOC
-  description: Table of contents
+  vufind.default: true
+  description: Table of contents (dcterms:tableOfContents)
   type: array
   items:
     type: string
 urls:
   vufind.method: "Formatter::getURLs"
+  vufind.default: true
   description: URLs contained in the record
   type: array
   items:
     $ref: '#/components/schemas/Url'
+volume:
+  vufind.method: getVolume
+  vufind.default: true
+  description: Volume / part number (bf:partNumber / bibo:volume)
+  type: array
+  items:
+    type: string
+works:
+  vufind.method: getWorks
+  vufind.default: true
+  description: Related works keyed by work ID
+  type: object
+  additionalProperties:
+    type: string

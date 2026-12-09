@@ -139,11 +139,16 @@ class SolrPerson extends SolrAuthDefault
     /**
      * Get homepage of person
      *
-     * @return string
+     * @return array
      */
     public function getHomepage()
     {
-        return $this->fields['homepage'] ?? '';
+        if (!empty($this->fields['homepage'])) {
+            return (array)$this->fields['homepage'];
+        }
+        return $this->hasEdmRecord()
+            ? $this->getEdmRecord()->getAttrVals("foaf:homepage", "foaf:Person")
+            : [];
     }
 
     /**
@@ -151,6 +156,12 @@ class SolrPerson extends SolrAuthDefault
      */
     public function getGender()
     {
+        if (!empty($this->fields['gender'])) {
+            return (array)$this->fields['gender'];
+        }
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmRecord()->getLiteralVals("rdau:P60531", "foaf:Person");
     }
 
@@ -257,7 +268,17 @@ class SolrPerson extends SolrAuthDefault
      */
     public function getPlaceOfBirth()
     {
-        return $this->getEdmRecord()->getPropValues("rdau:P60593", "foaf:Person");
+        if (!empty($this->fields['birth_place'])) {
+            return (array)$this->fields['birth_place'];
+        }
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        $places = $this->getEdmRecord()->getPropValues("rdau:P60594", "foaf:Person", "skos:prefLabel");
+        if (!empty($places)) {
+            return $places;
+        }
+        return $this->getEdmRecord()->getPropValues("rdau:P60593", "foaf:Person", "skos:prefLabel");
     }
 
     /**
@@ -275,7 +296,13 @@ class SolrPerson extends SolrAuthDefault
      */
     public function getPlaceOfDeath()
     {
-        return $this->getEdmRecord()->getPropValues("rdau:P60592", "foaf:Person");
+        if (!empty($this->fields['death_place'])) {
+            return (array)$this->fields['death_place'];
+        }
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getPropValues("rdau:P60592", "foaf:Person", "skos:prefLabel");
     }
 
     /**
@@ -293,6 +320,9 @@ class SolrPerson extends SolrAuthDefault
      */
     public function getSameAs()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmRecord()->getAttrVals("owl:sameAs", "foaf:Person");
     }
 

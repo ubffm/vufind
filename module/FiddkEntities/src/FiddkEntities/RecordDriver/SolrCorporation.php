@@ -154,11 +154,42 @@ class SolrCorporation extends SolrAuthDefault
     }
 
     /**
+     * Get homepage of organization.
+     *
+     * @return array
+     */
+    public function getHomepage()
+    {
+        if (!empty($this->fields['homepage'])) {
+            return (array)$this->fields['homepage'];
+        }
+        return $this->hasEdmRecord()
+            ? $this->getEdmRecord()->getAttrVals("foaf:homepage", "foaf:Organization")
+            : [];
+    }
+
+    /**
+     * Get logo URLs of organization.
+     *
+     * @return array
+     */
+    public function getLogo()
+    {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getAttrVals("foaf:logo", "foaf:Organization");
+    }
+
+    /**
      * Returns links to provider
      */
     public function getSameAs()
     {
-        return $this->getEdmRecord()->getAttrVals("owl:sameAs", "foaf:Person");
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getAttrVals("owl:sameAs", "foaf:Organization");
     }
 
     public function getCorporateRelatedEventCount()

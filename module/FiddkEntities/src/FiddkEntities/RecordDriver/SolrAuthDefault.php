@@ -92,15 +92,14 @@ class SolrAuthDefault extends \VuFind\RecordDriver\SolrAuthDefault implements
      */
     public function getRecordType()
     {
-        switch ($this->fields['record_type']) {
+        $recordType = $this->fields['record_type'] ?? '';
+        switch ($recordType) {
             case 'Personal Name':
                 return 'Person';
-                break;
             case 'Corporate Name':
                 return 'Corporation';
-                break;
             default:
-                return $this->fields['record_type'] ?? '';
+                return $recordType;
         }
     }
 
@@ -125,7 +124,7 @@ class SolrAuthDefault extends \VuFind\RecordDriver\SolrAuthDefault implements
      */
     public function isGndRecord()
     {
-        return str_starts_with($this->fields['id'], 'gnd_') ?? false;
+        return str_starts_with($this->fields['id'] ?? '', 'gnd_');
     }
 
     /**
@@ -288,6 +287,76 @@ class SolrAuthDefault extends \VuFind\RecordDriver\SolrAuthDefault implements
     public function getDescription()
     {
         return $this->fields['description'] ?? [];
+    }
+
+    /**
+     * Get raw link URLs stored in the links index field.
+     *
+     * @return array
+     */
+    public function getLinkUrls(): array
+    {
+        return (array)($this->fields['links'] ?? []);
+    }
+
+    /**
+     * Get languages associated with the authority record.
+     *
+     * @return array
+     */
+    public function getLanguages(): array
+    {
+        return (array)($this->fields['language'] ?? []);
+    }
+
+    /**
+     * Get countries associated with the authority record.
+     *
+     * @return array
+     */
+    public function getCountry(): array
+    {
+        return (array)($this->fields['country'] ?? []);
+    }
+
+    /**
+     * Get fields of activity associated with the authority record.
+     *
+     * @return array
+     */
+    public function getFieldOfActivity(): array
+    {
+        return (array)($this->fields['field_of_activity'] ?? []);
+    }
+
+    /**
+     * Get related places associated with the authority record.
+     *
+     * @return array
+     */
+    public function getRelatedPlaces(): array
+    {
+        return (array)($this->fields['related_place'] ?? []);
+    }
+
+    /**
+     * Get intermediate data providers.
+     *
+     * @return array
+     */
+    public function getIntermediates(): array
+    {
+        return (array)($this->fields['intermediate'] ?? []);
+    }
+
+    /**
+     * Get record format stored in Solr.
+     *
+     * @return string
+     */
+    public function getRecordFormat(): string
+    {
+        return (string)($this->fields['record_format'] ?? '');
     }
 
     public function queryRecordId($id, $source)

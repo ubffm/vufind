@@ -50,6 +50,17 @@ trait EdmReaderTrait
     protected $loader = null;
 
     /**
+     * Check whether the record contains parseable EDM XML.
+     *
+     * @return bool
+     */
+    public function hasEdmRecord(): bool
+    {
+        $edm = $this->fields['fullrecord'] ?? '';
+        return is_string($edm) && str_starts_with(ltrim($edm), '<');
+    }
+
+    /**
      * Get access to the EDM XML record wrapper.
      *
      * @return EdmRecord

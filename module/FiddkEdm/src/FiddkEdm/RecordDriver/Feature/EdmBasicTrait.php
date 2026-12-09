@@ -125,6 +125,9 @@ trait EdmBasicTrait
 
     public function getPlaces($type)
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getPropValues($type, "edm:ProvidedCHO", "skos:prefLabel");
     }
 
@@ -164,6 +167,9 @@ trait EdmBasicTrait
 
     public function getDates($type)
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getPropValues($type, "edm:ProvidedCHO", "skos:prefLabel");
     }
 
@@ -198,16 +204,25 @@ trait EdmBasicTrait
     /* Literals*/
     public function getExtent()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getLiteralVals("dcterms:extent", "edm:ProvidedCHO");
     }
 
     public function getCallNumber()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getLiteralVals("bf:shelfMark", "edm:ProvidedCHO");
     }
 
     public function getVolume()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         $vol = $this->getEdmReader()->getLiteralVals("bf:partNumber", "edm:ProvidedCHO");
         if ($vol) {
             return $vol;
@@ -218,11 +233,17 @@ trait EdmBasicTrait
 
     public function getProvenance()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getLiteralVals("dcterms:provenance", "edm:ProvidedCHO");
     }
 
     public function getTOC()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         $tocs = $this->getEdmReader()->getLiteralVals("dcterms:tableOfContents", "edm:ProvidedCHO");
         if ($tocs) {
             $res = [];
@@ -238,6 +259,9 @@ trait EdmBasicTrait
 
     public function getAccessRestrictions()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         $rights = [];
         if ($this->getEntityType() == "Record") {
             $rights = $this->getEdmReader()->getLiteralVals("dc:rights", "ore:Aggregation");
@@ -248,6 +272,9 @@ trait EdmBasicTrait
     /* Prepare attribute val with link */
     public function getLicenseLink()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         $licenseLinks = [];
 
         $institutions = $this->getInstitutions();
@@ -278,6 +305,9 @@ trait EdmBasicTrait
 
     public function getDigitalCopies()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         $links = [];
         $institutions = $this->getInstitutions();
         $inst = $institutions[0] ?? '';
@@ -311,7 +341,23 @@ trait EdmBasicTrait
 
     public function getCatalogueLink()
     {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
         return $this->getEdmReader()->getLinkedPropValues("edm:isShownAt", "ore:Aggregation", "dc:description");
+    }
+
+    /**
+     * Get owl:sameAs links for the ProvidedCHO.
+     *
+     * @return array
+     */
+    public function getSameAs()
+    {
+        if (!$this->hasEdmRecord()) {
+            return [];
+        }
+        return $this->getEdmRecord()->getAttrVals("owl:sameAs", "edm:ProvidedCHO");
     }
 
     /**
@@ -382,11 +428,10 @@ trait EdmBasicTrait
     {
         $eventTitles = $this->fields['event'] ?? [];
         $eventIds = $this->fields['event_id'] ?? [];
-        if (isset($eventTitles[0])) {
+        if (!empty($eventIds) && count($eventIds) === count($eventTitles)) {
             return array_combine($eventIds, $eventTitles);
-        } else {
-            return [];
         }
+        return [];
     }
 
     /**
@@ -398,11 +443,10 @@ trait EdmBasicTrait
     {
         $workTitles = $this->fields['work'] ?? [];
         $workIds = $this->fields['work_id'] ?? [];
-        if (isset($workTitles[0])) {
+        if (!empty($workIds) && count($workIds) === count($workTitles)) {
             return array_combine($workIds, $workTitles);
-        } else {
-            return [];
         }
+        return [];
     }
 
     /**
@@ -537,10 +581,14 @@ trait EdmBasicTrait
         if ($extended) {
             foreach ($headings as $i => $heading) {
                 $retVal[] = [
-                'heading' => $heading,
-                'type' => $contextRoles[$i] ?? '',
-                'source' => $contextIds[$i] ?? ''
+                    'heading' => $heading,
+                    'type' => $contextRoles[$i] ?? '',
+                    'source' => $contextIds[$i] ?? '',
                 ];
+            }
+        } else {
+            foreach (array_unique($headings) as $heading) {
+                $retVal[] = [$heading];
             }
         }
 

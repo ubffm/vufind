@@ -13,10 +13,136 @@ id:
 preflabel:
   vufind.method: getTitle
   vufind.default: true
-  description: Preferred label of event
+  description: Preferred label of event (skos:prefLabel)
   type: string
 altLabel:
   vufind.method: getUseFor
   vufind.default: true
-  description: Alternative labels of event
+  description: Alternative labels of event (skos:altLabel)
   type: array
+  items:
+    type: string
+seeAlso:
+  vufind.method: getSeeAlso
+  vufind.default: true
+  description: Related headings / see also references
+  type: array
+  items:
+    type: string
+entityType:
+  vufind.method: getEntityType
+  vufind.default: true
+  description: Entity type classification
+  type: array
+  items:
+    type: string
+recordType:
+  vufind.method: getRecordType
+  vufind.default: true
+  description: Authority record type
+  type: string
+eventType:
+  vufind.method: getEventType
+  vufind.default: true
+  description: Event type classification (edm:hasType)
+  type: array
+  items:
+    type: string
+authorityId:
+  vufind.method: getAuthorityId
+  vufind.default: true
+  description: GND authority identifier if available
+  type: string
+eventDate:
+  vufind.method: getEventDate
+  vufind.default: true
+  description: Event date or date range (edm:occurredAt)
+  type: array
+  items:
+    type: string
+eventPlace:
+  vufind.method: getEventPlace
+  vufind.default: true
+  description: Event location / place (edm:happenedAt)
+  type: array
+  items:
+    type: string
+genres:
+  vufind.method: getGenres
+  vufind.default: true
+  description: Genres associated with the event
+  type: array
+  items:
+    type: string
+description:
+  vufind.method: getDescription
+  vufind.default: true
+  description: Description of event (skos:note)
+  type: array
+  items:
+    type: string
+authors:
+  vufind.method: getDeduplicatedAuthors
+  vufind.default: true
+  description: Participating persons and corporate bodies with roles and IDs
+  type: object
+works:
+  vufind.method: getWorks
+  vufind.default: true
+  description: Related works keyed by work ID
+  type: object
+  additionalProperties:
+    type: string
+homepage:
+  vufind.method: getHomepage
+  vufind.default: true
+  description: Homepage URLs of event (foaf:homepage)
+  type: array
+  items:
+    type: string
+thumbnail:
+  vufind.method: getThumbnail
+  vufind.default: true
+  description: Depiction / thumbnail URL (foaf:depiction)
+  type: string
+sameAs:
+  vufind.method: getSameAs
+  vufind.default: true
+  description: External authority URIs (owl:sameAs)
+  type: array
+  items:
+    type: string
+links:
+  vufind.method: getLinkUrls
+  vufind.default: true
+  description: Indexed external link URIs
+  type: array
+  items:
+    type: string
+institutions:
+  vufind.method: getInstitutions
+  vufind.default: true
+  description: Data providers / institutions
+  type: array
+  items:
+    type: string
+intermediates:
+  vufind.method: getIntermediates
+  vufind.default: true
+  description: Intermediate data providers
+  type: array
+  items:
+    type: string
+recordPage:
+  vufind.method: "Formatter::getRecordPage"
+  vufind.default: true
+  description: Link to the entity page in the UI
+  type: string
+fullRecord:
+  vufind.method: "Formatter::getFullRecord"
+  description: Full EDM RDF/XML metadata record
+  type: string
+rawData:
+  vufind.method: "Formatter::getRawData"
+  description: All data in the Solr index fields
+  type: object

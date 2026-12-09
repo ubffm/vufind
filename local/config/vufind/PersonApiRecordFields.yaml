@@ -13,25 +13,162 @@ id:
 preflabel:
   vufind.method: getTitle
   vufind.default: true
-  description: Preferred label of person
+  description: Preferred label of person (skos:prefLabel)
   type: string
 altLabel:
   vufind.method: getUseFor
   vufind.default: true
-  description: Alternative labels of person
+  description: Alternative labels of person (skos:altLabel)
   type: array
-occupation:  
+  items:
+    type: string
+seeAlso:
+  vufind.method: getSeeAlso
+  vufind.default: true
+  description: Related headings / see also references
+  type: array
+  items:
+    type: string
+entityType:
+  vufind.method: getEntityType
+  vufind.default: true
+  description: Entity type classification
+  type: array
+  items:
+    type: string
+recordType:
+  vufind.method: getRecordType
+  vufind.default: true
+  description: Authority record type
+  type: string
+authorityId:
+  vufind.method: getAuthorityId
+  vufind.default: true
+  description: GND authority identifier if available
+  type: string
+occupation:
   vufind.method: getOccupation
   vufind.default: true
-  description: Profession or occupation of person
+  description: Profession or occupation of person (rdau:P60468)
   type: array
-birth_date:  
+  items:
+    type: string
+fieldOfActivity:
+  vufind.method: getFieldOfActivity
+  vufind.default: true
+  description: Fields of activity of person
+  type: array
+  items:
+    type: string
+gender:
+  vufind.method: getGender
+  vufind.default: true
+  description: Gender of person (rdau:P60531)
+  type: array
+  items:
+    type: string
+birth_date:
   vufind.method: getBirthDate
   vufind.default: true
-  description: Date of birth of person
+  description: Date of birth of person (rdau:P60599)
   type: string
-death_date:  
+death_date:
   vufind.method: getDeathDate
   vufind.default: true
-  description: Date of death of person
+  description: Date of death of person (rdau:P60598)
   type: string
+placeOfBirth:
+  vufind.method: getPlaceOfBirth
+  vufind.default: true
+  description: Place of birth of person (rdau:P60594)
+  type: array
+  items:
+    type: string
+placeOfDeath:
+  vufind.method: getPlaceOfDeath
+  vufind.default: true
+  description: Place of death of person (rdau:P60592)
+  type: array
+  items:
+    type: string
+relatedPlaces:
+  vufind.method: getRelatedPlaces
+  vufind.default: true
+  description: Places associated with the person
+  type: array
+  items:
+    type: string
+country:
+  vufind.method: getCountry
+  vufind.default: true
+  description: Countries associated with the person
+  type: array
+  items:
+    type: string
+languages:
+  vufind.method: getLanguages
+  vufind.default: true
+  description: Languages associated with the person
+  type: array
+  items:
+    type: string
+description:
+  vufind.method: getDescription
+  vufind.default: true
+  description: Biographical or descriptive note (skos:note)
+  type: array
+  items:
+    type: string
+homepage:
+  vufind.method: getHomepage
+  vufind.default: true
+  description: Homepage URLs of person (foaf:homepage)
+  type: array
+  items:
+    type: string
+thumbnail:
+  vufind.method: getThumbnail
+  vufind.default: true
+  description: Depiction / thumbnail URL (foaf:depiction)
+  type: string
+sameAs:
+  vufind.method: getSameAs
+  vufind.default: true
+  description: External authority URIs (owl:sameAs)
+  type: array
+  items:
+    type: string
+links:
+  vufind.method: getLinkUrls
+  vufind.default: true
+  description: Indexed external link URIs
+  type: array
+  items:
+    type: string
+institutions:
+  vufind.method: getInstitutions
+  vufind.default: true
+  description: Data providers / institutions
+  type: array
+  items:
+    type: string
+intermediates:
+  vufind.method: getIntermediates
+  vufind.default: true
+  description: Intermediate data providers
+  type: array
+  items:
+    type: string
+recordPage:
+  vufind.method: "Formatter::getRecordPage"
+  vufind.default: true
+  description: Link to the entity page in the UI
+  type: string
+fullRecord:
+  vufind.method: "Formatter::getFullRecord"
+  description: Full EDM RDF/XML metadata record
+  type: string
+rawData:
+  vufind.method: "Formatter::getRawData"
+  description: All data in the Solr index fields
+  type: object

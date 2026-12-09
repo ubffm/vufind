@@ -98,7 +98,7 @@ class EdmRecord
     {
         $name = explode(":", $prop);
         if (array_key_exists($name[0], $this->ns)) {
-            return $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop);
+            return $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop) ?: [];
         } else {
             return [];
         }
@@ -111,7 +111,7 @@ class EdmRecord
         $attrs = [];
         $name = explode(":", $prop);
         if (array_key_exists($name[0], $this->ns)) {
-            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop);
+            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop) ?: [];
             foreach ($props as $prop) {
                 $attr = $prop->attributes("rdfs", true);
                 if ($attr) {
@@ -134,7 +134,7 @@ class EdmRecord
         $vals = [];
         $name = explode(":", $prop);
         if (array_key_exists($name[0], $this->ns)) {
-            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop);
+            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop) ?: [];
             foreach ($props as $prop) {
                 $resLink = $this->getResourceVal($prop);
                 if ($resLink) {
@@ -148,7 +148,7 @@ class EdmRecord
                             $vals[] = $match;
                         }
                     }
-                } elseif (in_array($name[1], ["temporal","issued", "created"])) {
+                } elseif (in_array($name[1] ?? '', ["temporal","issued", "created"])) {
                     $label = $this->getLabel($prop);
                     if ($label) {
                         $vals[] = $label;
@@ -167,10 +167,11 @@ class EdmRecord
 
     public function findMatchingPropVal($attr = "", $fieldName = "")
     {
-        return implode(
-            ", ",
-            array_unique($this->edmRecord->xpath('/rdf:RDF/*[@rdf:about="' . $attr . '"]/' . $fieldName))
-        );
+        if ($attr === '' || $fieldName === '') {
+            return '';
+        }
+        $matches = $this->edmRecord->xpath('/rdf:RDF/*[@rdf:about="' . $attr . '"]/' . $fieldName);
+        return is_array($matches) ? implode(", ", array_unique($matches)) : '';
     }
 
     public function getResourceVal($prop = null)
@@ -190,7 +191,7 @@ class EdmRecord
         $vals = [];
         $name = explode(":", $prop);
         if (array_key_exists($name[0], $this->ns)) {
-            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop);
+            $props = $this->edmRecord->xpath("/rdf:RDF/" . $class . "/" . $prop) ?: [];
             $links = [];
             foreach ($props as $p) {
                 $links[] = $this->getResourceVal($p);

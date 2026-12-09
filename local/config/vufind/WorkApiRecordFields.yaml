@@ -10,3 +10,174 @@ id:
   vufind.default: true
   description: Record unique ID (can be used in the record endpoint)
   type: string
+preflabel:
+  vufind.method: getTitle
+  vufind.default: true
+  description: Preferred title of work (dc:title)
+  type: string
+shortTitle:
+  vufind.method: getShortTitle
+  vufind.default: true
+  description: Short title excluding any subtitle
+  type: string
+subTitle:
+  vufind.method: getSubTitle
+  vufind.default: true
+  description: Subtitle (bf:subtitle)
+  type: string
+alternativeTitles:
+  vufind.method: getAlternativeTitles
+  vufind.default: true
+  description: Alternative titles (dcterms:alternative)
+  type: array
+  items:
+    type: string
+entityType:
+  vufind.method: getEntityType
+  vufind.default: true
+  description: Entity type classification
+  type: array
+  items:
+    type: string
+recordType:
+  vufind.method: getRecordType
+  vufind.default: true
+  description: Record type
+  type: string
+authorityId:
+  vufind.method: getAuthorityId
+  vufind.default: true
+  description: GND authority identifier if available
+  type: string
+authors:
+  vufind.method: getDeduplicatedAuthors
+  vufind.default: true
+  description: Authors and contributors with roles and IDs
+  type: object
+authorIds:
+  vufind.method: getPrimaryAuthorsIds
+  vufind.default: true
+  description: IDs of primary authors
+  type: array
+  items:
+    type: string
+authorGndIds:
+  vufind.method: getAuthorGndIds
+  vufind.default: true
+  description: GND IDs of authors
+  type: array
+  items:
+    type: string
+dates:
+  vufind.method: getDatesCon
+  vufind.default: true
+  description: Date spans of the work
+  type: array
+  items:
+    type: string
+datesTyped:
+  vufind.method: getDatesType
+  vufind.default: true
+  description: Typed EDM dates (dcterms:issued, dcterms:created, edm:occuredAt, dcterms:temporal)
+  type: object
+  additionalProperties:
+    type: array
+    items:
+      type: string
+formats:
+  vufind.method: getFormats
+  vufind.default: true
+  description: Formats / types (dc:type)
+  type: array
+  items:
+    type: string
+genres:
+  vufind.method: getGenres
+  vufind.default: true
+  description: Genres
+  type: array
+  items:
+    type: string
+geographic:
+  vufind.method: getGeographicsCon
+  vufind.default: true
+  description: Geographic places
+  type: array
+  items:
+    type: string
+geographicsTyped:
+  vufind.method: getGeographicsType
+  vufind.default: true
+  description: Typed EDM places
+  type: object
+  additionalProperties:
+    type: array
+    items:
+      type: string
+languages:
+  vufind.method: getLanguages
+  vufind.default: true
+  description: Languages (dc:language)
+  type: array
+  items:
+    type: string
+subjectsExtended:
+  vufind.method: "Formatter::getExtendedSubjectHeadings"
+  vufind.default: true
+  description: Subject headings with type and source information (dc:subject)
+  type: array
+  items:
+    $ref: '#/components/schemas/Subject'
+summary:
+  vufind.method: getSummary
+  vufind.default: true
+  description: Descriptions (dc:description)
+  type: array
+  items:
+    type: string
+events:
+  vufind.method: getEvents
+  vufind.default: true
+  description: Related events keyed by event ID
+  type: object
+  additionalProperties:
+    type: string
+institutions:
+  vufind.method: getInstitutions
+  vufind.default: true
+  description: Data providers / institutions
+  type: array
+  items:
+    type: string
+intermediates:
+  vufind.method: getIntermediates
+  vufind.default: true
+  description: Intermediate data providers
+  type: array
+  items:
+    type: string
+sameAs:
+  vufind.method: getSameAs
+  vufind.default: true
+  description: External authority URIs (owl:sameAs)
+  type: array
+  items:
+    type: string
+thumbnail:
+  vufind.method: getThumbnail
+  vufind.default: true
+  description: Thumbnail URL
+  type: string
+recordPage:
+  vufind.method: "Formatter::getRecordPage"
+  vufind.default: true
+  description: Link to the work page in the UI
+  type: string
+fullRecord:
+  vufind.method: "Formatter::getFullRecord"
+  description: Full EDM RDF/XML metadata record
+  type: string
+rawData:
+  vufind.method: "Formatter::getRawData"
+  description: All data in the Solr index fields
+  type: object
